@@ -17,7 +17,7 @@ namespace osu.Game.Online.API
     {
         private readonly string clientId;
         private readonly string clientSecret;
-        private readonly string endpoint;
+        private readonly Func<string> endpoint;
 
         public readonly Bindable<OAuthToken> Token = new Bindable<OAuthToken>();
 
@@ -27,7 +27,7 @@ namespace osu.Game.Online.API
             set => Token.Value = string.IsNullOrEmpty(value) ? null : OAuthToken.Parse(value);
         }
 
-        internal OAuth(string clientId, string clientSecret, string endpoint)
+        internal OAuth(string clientId, string clientSecret, Func<string> endpoint)
         {
             Debug.Assert(clientId != null);
             Debug.Assert(clientSecret != null);
@@ -45,10 +45,11 @@ namespace osu.Game.Online.API
 
             var accessTokenRequest = new AccessTokenRequestPassword(username, password)
             {
-                Url = $@"{endpoint}/oauth/token",
+                Url = $@"{endpoint()}/oauth/token",
                 Method = HttpMethod.Post,
                 ClientId = clientId,
-                ClientSecret = clientSecret
+                ClientSecret = clientSecret,
+                AllowInsecureRequests = OsuWebRequest.IsHttpUrl(endpoint())
             };
 
             using (accessTokenRequest)
@@ -87,10 +88,11 @@ namespace osu.Game.Online.API
             {
                 var refreshRequest = new AccessTokenRequestRefresh(refresh)
                 {
-                    Url = $@"{endpoint}/oauth/token",
+                    Url = $@"{endpoint()}/oauth/token",
                     Method = HttpMethod.Post,
                     ClientId = clientId,
-                    ClientSecret = clientSecret
+                    ClientSecret = clientSecret,
+                    AllowInsecureRequests = OsuWebRequest.IsHttpUrl(endpoint())
                 };
 
                 using (refreshRequest)

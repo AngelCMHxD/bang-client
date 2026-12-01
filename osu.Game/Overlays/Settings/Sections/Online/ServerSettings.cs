@@ -1,0 +1,71 @@
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System.Collections.Generic;
+using System.Linq;
+using osu.Framework.Allocation;
+using osu.Framework.Bindables;
+using osu.Framework.Graphics;
+using osu.Framework.Localisation;
+using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Localisation;
+using osu.Game.Overlays.Dialog;
+
+namespace osu.Game.Overlays.Settings.Sections.Online
+{
+    public partial class ServerSettings : SettingsSubsection
+    {
+        protected override LocalisableString Header => OnlineSettingsStrings.ServerHeader;
+
+        public override IEnumerable<LocalisableString> FilterTerms =>
+            base.FilterTerms.Concat(new LocalisableString[] { SettingsItemV2.CLASSIC_DEFAULT_SEARCH_TERM });
+
+        private FormTextBox baseUrlTextBox = null!;
+
+        [BackgroundDependencyLoader]
+        private void load(OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game)
+        {
+            var baseUrl = new Bindable<string>(config.Get<string>(OsuSetting.APIBaseUrl));
+
+            Children = new Drawable[]
+            {
+                new SettingsItemV2(baseUrlTextBox = new FormTextBox
+                {
+                    Caption = OnlineSettingsStrings.BaseUrl,
+                    Current = baseUrl,
+                })
+                {
+                    ApplyClassicDefault = control => ((FormTextBox)control).Current.Value = config.GetBindable<string>(OsuSetting.APIBaseUrl).Default,
+                },
+            };
+
+            baseUrlTextBox.OnCommit += (_, _) =>
+            {
+                string newUrl = baseUrlTextBox.Current.Value;
+                string currentUrl = config.Get<string>(OsuSetting.APIBaseUrl);
+                if (newUrl == currentUrl)
+                    return;
+
+                if (config.Get<bool>(OsuSetting.ShowFirstRunSetup))
+                {
+                    config.SetValue(OsuSetting.APIBaseUrl, newUrl);
+                    return;
+                }
+
+                if (dialogOverlay == null)
+                {
+                    baseUrl.Value = currentUrl;
+                    return;
+                }
+
+                dialogOverlay.Push(new ConfirmDialog(OnlineSettingsStrings.ChangeBaseUrlConfirmation, () =>
+                {
+                    config.SetValue(OsuSetting.APIBaseUrl, newUrl);
+                    game?.RestartAppWhenExited();
+                    game?.AttemptExit();
+                }, () => baseUrl.Value = currentUrl));
+            };
+        }
+    }
+}

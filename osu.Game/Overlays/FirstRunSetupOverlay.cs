@@ -7,6 +7,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Game.Configuration;
 using osu.Game.Database;
 using osu.Game.Localisation;
+using osu.Game.Overlays.Dialog;
 using osu.Game.Overlays.FirstRunSetup;
 using osu.Game.Overlays.Notifications;
 using osu.Game.Screens;
@@ -26,7 +27,14 @@ namespace osu.Game.Overlays
         [Resolved]
         private OsuConfigManager config { get; set; } = null!;
 
+        [Resolved]
+        private IDialogOverlay? dialogOverlay { get; set; }
+
+        [Resolved]
+        private OsuGame? game { get; set; }
+
         private readonly Bindable<bool> showFirstRunSetup = new Bindable<bool>();
+        private string initialApiBaseUrl = string.Empty;
 
         public FirstRunSetupOverlay()
             : base(OverlayColourScheme.Purple)
@@ -52,6 +60,7 @@ namespace osu.Game.Overlays
             base.LoadComplete();
 
             config.BindWith(OsuSetting.ShowFirstRunSetup, showFirstRunSetup);
+            initialApiBaseUrl = config.Get<string>(OsuSetting.APIBaseUrl);
 
             if (showFirstRunSetup.Value) Show();
         }
@@ -93,7 +102,19 @@ namespace osu.Game.Overlays
             base.ShowNextStep();
 
             if (CurrentStepIndex == null)
+            {
                 showFirstRunSetup.Value = false;
+
+                if (config.Get<string>(OsuSetting.APIBaseUrl) != initialApiBaseUrl)
+                {
+                    initialApiBaseUrl = config.Get<string>(OsuSetting.APIBaseUrl);
+                    dialogOverlay?.Push(new ConfirmDialog(OnlineSettingsStrings.ChangeBaseUrlConfirmation, () =>
+                    {
+                        game?.RestartAppWhenExited();
+                        game?.AttemptExit();
+                    }));
+                }
+            }
         }
     }
 }

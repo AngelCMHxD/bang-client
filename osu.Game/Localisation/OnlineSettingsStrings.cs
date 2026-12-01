@@ -45,6 +45,21 @@ namespace osu.Game.Localisation
         public static LocalisableString IntegrationsHeader => new TranslatableString(getKey(@"integrations_header"), @"Integrations");
 
         /// <summary>
+        /// "Server"
+        /// </summary>
+        public static LocalisableString ServerHeader => new TranslatableString(getKey(@"server_header"), @"Server");
+
+        /// <summary>
+        /// "Base URL"
+        /// </summary>
+        public static LocalisableString BaseUrl => new TranslatableString(getKey(@"base_url"), @"Base URL");
+
+        /// <summary>
+        /// "Changing the base URL requires a restart. The game will close. Please open it again."
+        /// </summary>
+        public static LocalisableString ChangeBaseUrlConfirmation => new TranslatableString(getKey(@"change_base_url_confirmation"), @"Changing the base URL requires a restart. The game will close. Please open it again.");
+
+        /// <summary>
         /// "Discord Rich Presence"
         /// </summary>
         public static LocalisableString DiscordRichPresence => new TranslatableString(getKey(@"discord_rich_presence"), @"Discord Rich Presence");

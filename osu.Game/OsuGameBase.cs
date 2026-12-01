@@ -311,6 +311,9 @@ namespace osu.Game
             dependencies.CacheAs<ISkinSource>(SkinManager);
 
             EndpointConfiguration endpoints = CreateEndpoints();
+            string configuredApiUrl = LocalConfig.Get<string>(OsuSetting.APIBaseUrl).Trim().TrimEnd('/');
+            if (!string.IsNullOrEmpty(configuredApiUrl))
+                endpoints.APIUrl = configuredApiUrl;
 
             MessageFormatter.WebsiteRootUrl = endpoints.WebsiteUrl;
 

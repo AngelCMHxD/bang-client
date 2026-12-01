@@ -30,7 +30,10 @@ namespace osu.Game.Online.API
 
             File.Move(file, filename = Path.ChangeExtension(file, FileExtension));
 
-            var request = new FileWebRequest(filename, Uri);
+            var request = new FileWebRequest(filename, Uri)
+            {
+                AllowInsecureRequests = OsuWebRequest.IsHttpUrl(API!.Endpoints.APIUrl)
+            };
             request.DownloadProgress += request_Progress;
             return request;
         }

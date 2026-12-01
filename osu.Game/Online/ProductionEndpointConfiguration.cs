@@ -7,7 +7,8 @@ namespace osu.Game.Online
     {
         public ProductionEndpointConfiguration()
         {
-            WebsiteUrl = APIUrl = @"https://osu.ppy.sh";
+            WebsiteUrl = @"https://osu.ppy.sh";
+            APIUrl = @"http://localhost";
             APIClientSecret = @"FGc9GAtyHzeQDshWP5Ah7dega8hJACAJpQtw6OXk";
             APIClientID = "5";
             SpectatorUrl = "https://spectator.osu.ppy.sh/spectator";

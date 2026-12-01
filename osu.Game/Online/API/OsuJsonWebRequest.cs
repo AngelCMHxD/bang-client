@@ -10,6 +10,7 @@ namespace osu.Game.Online.API
         public OsuJsonWebRequest(string uri)
             : base(uri)
         {
+            AllowInsecureRequests = OsuWebRequest.IsHttpUrl(uri);
         }
 
         public OsuJsonWebRequest()

@@ -96,7 +96,7 @@ namespace osu.Game.Online.API
             Endpoints = endpoints;
             NotificationsClient = setUpNotificationsClient();
 
-            authentication = new OAuth(endpoints.APIClientID, endpoints.APIClientSecret, Endpoints.APIUrl);
+            authentication = new OAuth(endpoints.APIClientID, endpoints.APIClientSecret, () => Endpoints.APIUrl);
 
             log = Logger.GetLogger(LoggingTarget.Network);
             log.Add($@"API endpoint root: {Endpoints.APIUrl}");
@@ -505,6 +505,7 @@ namespace osu.Game.Online.API
             var req = new RegistrationRequest
             {
                 Url = $@"{Endpoints.APIUrl}/users",
+                AllowInsecureRequests = OsuWebRequest.IsHttpUrl(Endpoints.APIUrl),
                 Method = HttpMethod.Post,
                 Username = username,
                 Email = email,
