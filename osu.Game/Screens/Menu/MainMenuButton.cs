@@ -18,9 +18,11 @@ using osu.Framework.Extensions.Color4Extensions;
 using osu.Game.Graphics.Containers;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Graphics.Textures;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps.ControlPoints;
+using osu.Game.Graphics;
 
 namespace osu.Game.Screens.Menu
 {
@@ -68,7 +70,8 @@ namespace osu.Game.Screens.Menu
         private readonly Container background;
         private readonly Drawable backgroundContent;
         private readonly Box boxHoverLayer;
-        private readonly SpriteIcon icon;
+        private readonly Drawable icon;
+        private readonly Sprite? logoIcon;
 
         private Vector2 initialSize => BaseSize + Padding.Total;
 
@@ -148,16 +151,25 @@ namespace osu.Game.Screens.Menu
                             },
                             Text = text
                         },
-                        icon = new SpriteIcon
-                        {
-                            Shadow = true,
-                            Anchor = Anchor.Centre,
-                            Origin = Anchor.Centre,
-                            Size = new Vector2(32),
-                            Position = new Vector2(0, 0),
-                            Margin = new MarginPadding { Top = -4 },
-                            Icon = symbol
-                        }
+                        icon = symbol.Equals(OsuIcon.Logo)
+                            ? logoIcon = new Sprite
+                            {
+                                Anchor = Anchor.Centre,
+                                Origin = Anchor.Centre,
+                                Size = new Vector2(36),
+                                Position = new Vector2(0, 0),
+                                Margin = new MarginPadding { Top = -4 },
+                            }
+                            : new SpriteIcon
+                            {
+                                Shadow = true,
+                                Anchor = Anchor.Centre,
+                                Origin = Anchor.Centre,
+                                Size = new Vector2(32),
+                                Position = new Vector2(0, 0),
+                                Margin = new MarginPadding { Top = -4 },
+                                Icon = symbol
+                            }
                     }
                 }
             });
@@ -242,10 +254,13 @@ namespace osu.Game.Screens.Menu
         }
 
         [BackgroundDependencyLoader]
-        private void load(AudioManager audio)
+        private void load(AudioManager audio, TextureStore textures)
         {
             sampleHover = audio.Samples.Get(@"Menu/button-hover");
             sampleClick = audio.Samples.Get(!string.IsNullOrEmpty(sampleName) ? $@"Menu/{sampleName}" : @"UI/button-select");
+
+            if (logoIcon != null)
+                logoIcon.Texture = textures.Get(@"Menu/logo");
         }
 
         protected override bool OnMouseDown(MouseDownEvent e)
