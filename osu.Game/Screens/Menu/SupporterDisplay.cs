@@ -107,19 +107,10 @@ namespace osu.Game.Screens.Menu
 
             supportFlow.Clear();
 
-            if (user.IsSupporter)
-            {
-                supportFlow.AddText(SupporterDisplayStrings.ThankYouForSupporting, formatSemiBold);
+            var formattedSource = MessageFormatter.FormatText(considerBecomingASupporterText.Value);
+            supportFlow.AddLinks(formattedSource.Text, formattedSource.Links, formatSemiBold);
 
-                backgroundBox.FadeColour(colours.Pink, 250);
-            }
-            else
-            {
-                var formattedSource = MessageFormatter.FormatText(considerBecomingASupporterText.Value);
-                supportFlow.AddLinks(formattedSource.Text, formattedSource.Links, formatSemiBold);
-
-                backgroundBox.FadeColour(colours.Pink4, 250);
-            }
+            backgroundBox.FadeColour(colours.Pink4, 250);
 
             supportFlow.AddIcon(FontAwesome.Solid.Heart, t =>
             {

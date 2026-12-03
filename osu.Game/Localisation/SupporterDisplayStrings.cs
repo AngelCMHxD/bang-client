@@ -15,9 +15,9 @@ namespace osu.Game.Localisation
         public static LocalisableString ThankYouForSupporting => new TranslatableString(getKey(@"thank_you_for_supporting"), @"Eternal thanks to you for supporting bang!");
 
         /// <summary>
-        /// "Consider becoming an [osu!supporter]({0}) to help support bang!'s development"
+        /// "Consider becoming an [osu!supporter]({0}) to help support the official game's development"
         /// </summary>
-        public static LocalisableString ConsiderBecomingASupporter(string url) => new TranslatableString(getKey(@"consider_becoming_a_supporter"), @"Consider becoming an [osu!supporter]({0}) to help support bang!'s development", url);
+        public static LocalisableString ConsiderBecomingASupporter(string url) => new TranslatableString(getKey(@"consider_becoming_a_supporter"), @"Consider becoming an [osu!supporter]({0}) to help support the official game's development", url);
 
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
