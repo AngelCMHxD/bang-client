@@ -314,7 +314,14 @@ namespace osu.Game
             EndpointConfiguration endpoints = CreateEndpoints();
             string configuredApiUrl = LocalConfig.Get<string>(OsuSetting.APIBaseUrl).Trim().TrimEnd('/');
             if (!string.IsNullOrEmpty(configuredApiUrl))
+            {
+                endpoints.WebsiteUrl = configuredApiUrl;
                 endpoints.APIUrl = configuredApiUrl;
+                endpoints.SpectatorUrl = $@"{configuredApiUrl}/signalr/spectator";
+                endpoints.MultiplayerUrl = $@"{configuredApiUrl}/signalr/multiplayer";
+                endpoints.MetadataUrl = $@"{configuredApiUrl}/signalr/metadata";
+                endpoints.BeatmapSubmissionServiceUrl = $@"{configuredApiUrl}/beatmap-submission";
+            }
 
             MessageFormatter.WebsiteRootUrl = endpoints.WebsiteUrl;
 
