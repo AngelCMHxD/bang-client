@@ -29,7 +29,7 @@ namespace osu.Desktop
 {
     internal partial class DiscordRichPresence : Component
     {
-        private const string client_id = "1216669957799018608";
+        private const string client_id = "1578207246163124276";
 
         private DiscordRpcClient client = null!;
 
@@ -57,7 +57,7 @@ namespace osu.Desktop
 
         private readonly RichPresence presence = new RichPresence
         {
-            Assets = new Assets { LargeImageKey = "osu_logo_lazer" },
+            Assets = new Assets { LargeImageKey = "bang_logo" },
             Timestamps = Timestamps.Now,
             Secrets = new Secrets
             {
