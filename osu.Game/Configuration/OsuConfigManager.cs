@@ -30,6 +30,8 @@ namespace osu.Game.Configuration
 {
     public class OsuConfigManager : IniConfigManager<OsuSetting>, IGameplaySettings
     {
+        protected override string Filename => @"bang.ini";
+
         public OsuConfigManager(Storage storage)
             : base(storage)
         {
