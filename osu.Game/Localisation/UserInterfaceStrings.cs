@@ -60,6 +60,11 @@ namespace osu.Game.Localisation
         public static LocalisableString IntroSequence => new TranslatableString(getKey(@"intro_sequence"), @"Intro sequence");
 
         /// <summary>
+        /// "Show startup disclaimer"
+        /// </summary>
+        public static LocalisableString ShowStartupDisclaimer => new TranslatableString(getKey(@"show_startup_disclaimer"), @"Show startup disclaimer");
+
+        /// <summary>
         /// "Random"
         /// </summary>
         public static LocalisableString IntroRandom => new TranslatableString(getKey(@"intro_random"), @"Random");

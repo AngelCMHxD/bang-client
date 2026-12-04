@@ -32,12 +32,13 @@ namespace osu.Game.Screens
         private ShaderPrecompiler precompiler;
 
         private IntroSequence introSequence;
+        private bool showDisclaimer;
         private LoadingSpinner spinner;
         private ScheduledDelegate spinnerShow;
 
         protected virtual OsuScreen CreateLoadableScreen()
         {
-            if (!DebugUtils.IsNUnitRunning)
+            if (showDisclaimer && !DebugUtils.IsNUnitRunning)
                 return new Disclaimer(getIntroSequence());
 
             return getIntroSequence();
@@ -115,6 +116,7 @@ namespace osu.Game.Screens
         private void load(OsuConfigManager config)
         {
             introSequence = config.Get<IntroSequence>(OsuSetting.IntroSequence);
+            showDisclaimer = config.Get<bool>(OsuSetting.ShowStartupDisclaimer);
         }
 
         /// <summary>
