@@ -85,7 +85,6 @@ namespace osu.Game.Overlays.FirstRunSetup
                         new GameplaySection(),
                         new AudioSection(),
                         new GraphicsSection(),
-                        new OnlineSection(),
                         new MaintenanceSection(),
                         new DebugSection()
                     },

@@ -50,6 +50,7 @@ namespace osu.Game.Overlays
             if (legacyImportManager?.SupportsImportFromStable == true)
                 AddStep<ScreenImportFromStable>();
             AddStep<ScreenBehaviour>();
+            AddStep<ScreenBang>();
 
             Header.Title = FirstRunSetupOverlayStrings.FirstRunSetupTitle;
             Header.Description = FirstRunSetupOverlayStrings.FirstRunSetupDescription;

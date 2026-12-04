@@ -26,7 +26,11 @@ namespace osu.Game.Overlays.Settings.Sections.Online
         [BackgroundDependencyLoader]
         private void load(OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game)
         {
-            var baseUrl = new Bindable<string>(config.Get<string>(OsuSetting.APIBaseUrl));
+            var configBaseUrl = config.GetBindable<string>(OsuSetting.APIBaseUrl);
+            var baseUrl = new Bindable<string>(configBaseUrl.Default)
+            {
+                Value = configBaseUrl.Value,
+            };
 
             Children = new Drawable[]
             {
@@ -40,9 +44,8 @@ namespace osu.Game.Overlays.Settings.Sections.Online
                 },
             };
 
-            baseUrlTextBox.OnCommit += (_, _) =>
+            void commitBaseUrl(string newUrl)
             {
-                string newUrl = baseUrlTextBox.Current.Value;
                 string currentUrl = config.Get<string>(OsuSetting.APIBaseUrl);
                 if (newUrl == currentUrl)
                     return;
@@ -65,7 +68,14 @@ namespace osu.Game.Overlays.Settings.Sections.Online
                     game?.RestartAppWhenExited();
                     game?.AttemptExit();
                 }, () => baseUrl.Value = currentUrl));
-            };
+            }
+
+            baseUrlTextBox.OnCommit += (_, _) => commitBaseUrl(baseUrlTextBox.Current.Value);
+            baseUrl.BindValueChanged(e =>
+            {
+                if (!baseUrlTextBox.HasFocus && e.NewValue == baseUrl.Default)
+                    commitBaseUrl(e.NewValue);
+            });
         }
     }
 }

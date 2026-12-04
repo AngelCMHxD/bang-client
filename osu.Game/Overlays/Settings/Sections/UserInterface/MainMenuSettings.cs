@@ -54,14 +54,6 @@ namespace osu.Game.Overlays.Settings.Sections.UserInterface
                     Caption = UserInterfaceStrings.IntroSequence,
                     Current = config.GetBindable<IntroSequence>(OsuSetting.IntroSequence),
                 }),
-                new SettingsItemV2(new FormCheckBox
-                {
-                    Caption = UserInterfaceStrings.ShowStartupDisclaimer,
-                    Current = config.GetBindable<bool>(OsuSetting.ShowStartupDisclaimer),
-                })
-                {
-                    Keywords = new[] { "disclaimer", "intro", "startup", "boot" },
-                },
                 new SettingsItemV2(new FormEnumDropdown<BackgroundSource>
                 {
                     Caption = UserInterfaceStrings.BackgroundSource,

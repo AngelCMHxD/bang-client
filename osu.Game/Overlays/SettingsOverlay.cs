@@ -100,6 +100,7 @@ namespace osu.Game.Overlays
                 new AudioSection(),
                 new GraphicsSection(),
                 new OnlineSection(),
+                new BangSection(),
                 new MaintenanceSection(),
                 new DebugSection()
             });

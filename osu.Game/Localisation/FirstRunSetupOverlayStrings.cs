@@ -74,6 +74,11 @@ We recommend you give the new defaults a try, but if you'd like to have things f
         /// </summary>
         public static LocalisableString ClassicDefaults => new TranslatableString(getKey(@"classic_defaults"), @"Classic defaults");
 
+        /// <summary>
+        /// "Welcome to bang!"
+        /// </summary>
+        public static LocalisableString WelcomeToBang => new TranslatableString(getKey(@"welcome_to_bang"), @"Welcome to bang!");
+
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }
