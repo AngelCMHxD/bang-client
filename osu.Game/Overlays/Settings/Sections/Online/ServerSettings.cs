@@ -6,7 +6,9 @@ using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Localisation;
+using osu.Framework.Testing;
 using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
@@ -73,7 +75,8 @@ namespace osu.Game.Overlays.Settings.Sections.Online
             baseUrlTextBox.OnCommit += (_, _) => commitBaseUrl(baseUrlTextBox.Current.Value);
             baseUrl.BindValueChanged(e =>
             {
-                if (!baseUrlTextBox.HasFocus && e.NewValue == baseUrl.Default)
+                bool isEditing = baseUrlTextBox.HasFocus || baseUrlTextBox.ChildrenOfType<TextBox>().Any(t => t.HasFocus);
+                if (!isEditing && e.NewValue == baseUrl.Default)
                     commitBaseUrl(e.NewValue);
             });
         }
