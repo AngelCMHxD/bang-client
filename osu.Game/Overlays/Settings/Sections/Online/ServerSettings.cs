@@ -7,6 +7,7 @@ using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Localisation;
 using osu.Framework.Testing;
@@ -26,8 +27,8 @@ namespace osu.Game.Overlays.Settings.Sections.Online
 
         private FormTextBox baseUrlTextBox = null!;
 
-        [BackgroundDependencyLoader]
-        private void load(OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game)
+        [BackgroundDependencyLoader(permitNulls: true)]
+        private void load(OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game, FirstRunSetupOverlay? firstRunSetup)
         {
             var configBaseUrl = config.GetBindable<string>(OsuSetting.APIBaseUrl);
             var baseUrl = new Bindable<string>(configBaseUrl.Default)
@@ -59,7 +60,7 @@ namespace osu.Game.Overlays.Settings.Sections.Online
                 if (newUrl == currentUrl)
                     return;
 
-                if (config.Get<bool>(OsuSetting.ShowFirstRunSetup))
+                if (firstRunSetup?.State.Value == Visibility.Visible)
                 {
                     config.SetValue(OsuSetting.APIBaseUrl, newUrl);
                     return;

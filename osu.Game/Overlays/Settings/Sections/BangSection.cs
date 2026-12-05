@@ -5,12 +5,16 @@ using System;
 using System.IO;
 using System.Linq;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
+using osu.Framework.Extensions;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.Textures;
+using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
-using osu.Framework.Screens;
 using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
@@ -18,9 +22,8 @@ using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.IO;
 using osu.Game.Localisation;
 using osu.Game.Overlays.Dialog;
-using osu.Game.Overlays.Settings.Sections.Maintenance;
 using osu.Game.Overlays.Settings.Sections.Online;
-using osu.Game.Screens;
+using osuTK;
 
 namespace osu.Game.Overlays.Settings.Sections
 {
@@ -75,10 +78,28 @@ namespace osu.Game.Overlays.Settings.Sections
         {
             protected override LocalisableString Header => @"Shared osu!lazer Folder (Experimental)";
 
-            [BackgroundDependencyLoader]
-            private void load(Storage storage, OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game, IPerformFromScreenRunner? performer)
+            private OsuStorage? osuStorage;
+            private OsuConfigManager config = null!;
+            private IDialogOverlay? dialogOverlay;
+            private OsuGame? game;
+            private FirstRunSetupOverlay? firstRunSetup;
+
+            [BackgroundDependencyLoader(permitNulls: true)]
+            private void load(Storage storage, OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game, FirstRunSetupOverlay? firstRunSetup)
             {
-                var osuStorage = storage as OsuStorage;
+                osuStorage = storage as OsuStorage;
+                this.config = config;
+                this.dialogOverlay = dialogOverlay;
+                this.game = game;
+                this.firstRunSetup = firstRunSetup;
+
+                rebuildUI();
+            }
+
+            private void rebuildUI()
+            {
+                Clear();
+
                 string? linkedPath = osuStorage?.CustomStoragePath;
                 bool isLinked = !string.IsNullOrEmpty(linkedPath);
 
@@ -101,6 +122,13 @@ namespace osu.Game.Overlays.Settings.Sections
                             if (osuStorage == null || dialogOverlay == null)
                                 return;
 
+                            if (firstRunSetup?.State.Value == Visibility.Visible)
+                            {
+                                osuStorage.ChangeDataPath(string.Empty);
+                                rebuildUI();
+                                return;
+                            }
+
                             dialogOverlay.Push(new ConfirmDialog(
                                 "Unlink from the shared osu!lazer folder and return to bang!'s default data folder? The game will restart.",
                                 () =>
@@ -115,51 +143,26 @@ namespace osu.Game.Overlays.Settings.Sections
                 }
                 else
                 {
-                    Add(new SettingsButtonV2
-                    {
-                        Text = @"Link to osu!lazer folder...",
-                        TooltipText = @"Share beatmaps, skins, and settings with an existing official osu!lazer installation. Avoid running both clients at the same time.",
-                        Action = () =>
-                        {
-                            if (osuStorage == null || dialogOverlay == null)
-                                return;
-
-                            performer?.PerformFromScreen(screen =>
-                                screen.Push(new LinkOsuLazerDirectoryScreen(osuStorage, config, dialogOverlay, game)));
-                        },
-                        Keywords = new[] { "folder", "storage", "link", "sync", "beatmaps", "skins", "osu" },
-                    });
+                    Add(new LinkDirectoryButton(onDirectorySelected));
                 }
             }
-        }
 
-        private partial class LinkOsuLazerDirectoryScreen : DirectorySelectScreen
-        {
-            private readonly OsuStorage osuStorage;
-            private readonly OsuConfigManager config;
-            private readonly IDialogOverlay dialogOverlay;
-            private readonly OsuGame? game;
-
-            public override LocalisableString HeaderText => @"Select your official osu!lazer data folder (containing client.realm)";
-
-            protected override DirectoryInfo? InitialPath => getInitialDirectory();
-
-            public LinkOsuLazerDirectoryScreen(OsuStorage osuStorage, OsuConfigManager config, IDialogOverlay dialogOverlay, OsuGame? game)
+            private void onDirectorySelected(DirectoryInfo directory)
             {
-                this.osuStorage = osuStorage;
-                this.config = config;
-                this.dialogOverlay = dialogOverlay;
-                this.game = game;
-            }
+                if (osuStorage == null)
+                    return;
 
-            protected override bool IsValidDirectory(DirectoryInfo? info) =>
-                info != null && File.Exists(Path.Combine(info.FullName, OsuGameBase.CLIENT_DATABASE_FILENAME));
-
-            protected override void OnSelection(DirectoryInfo directory)
-            {
                 string targetPath = directory.FullName;
 
-                dialogOverlay.Push(new ConfirmDialog(
+                if (firstRunSetup?.State.Value == Visibility.Visible)
+                {
+                    seedBangIniFromGameIni(targetPath);
+                    osuStorage.ChangeDataPath(targetPath);
+                    rebuildUI();
+                    return;
+                }
+
+                dialogOverlay?.Push(new ConfirmDialog(
                     string.Join(Environment.NewLine,
                         [
                             "Link bang! to:",
@@ -176,26 +179,6 @@ namespace osu.Game.Overlays.Settings.Sections
                         game?.RestartAppWhenExited();
                         game?.AttemptExit();
                     }));
-            }
-
-            private DirectoryInfo? getInitialDirectory()
-            {
-                string[] candidates =
-                {
-                    osuStorage.CustomStoragePath ?? string.Empty,
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".var", "app", "sh.ppy.osu", "data", "osu"),
-                    OperatingSystem.IsWindows()
-                        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "osu")
-                        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "osu"),
-                };
-
-                foreach (string candidate in candidates)
-                {
-                    if (!string.IsNullOrEmpty(candidate) && Directory.Exists(candidate))
-                        return new DirectoryInfo(candidate);
-                }
-
-                return null;
             }
 
             private void seedBangIniFromGameIni(string targetPath)
@@ -232,6 +215,60 @@ namespace osu.Game.Overlays.Settings.Sections
                 catch
                 {
                     // Non-fatal: bang! will simply create a fresh config on next launch.
+                }
+            }
+
+            private partial class LinkDirectoryButton : SettingsButtonV2, IHasPopover
+            {
+                private readonly Action<DirectoryInfo> onValidDirectory;
+
+                public LinkDirectoryButton(Action<DirectoryInfo> onValidDirectory)
+                {
+                    this.onValidDirectory = onValidDirectory;
+                    Text = @"Link to osu!lazer folder...";
+                    TooltipText = @"Share beatmaps, skins, and settings with an existing official osu!lazer installation. Avoid running both clients at the same time.";
+                    Keywords = new[] { "folder", "storage", "link", "sync", "beatmaps", "skins", "osu" };
+                    Action = this.ShowPopover;
+                }
+
+                public Popover GetPopover() => new OsuLazerDirectoryPopover(dir =>
+                {
+                    this.HidePopover();
+                    onValidDirectory(dir);
+                });
+            }
+
+            private partial class OsuLazerDirectoryPopover : OsuPopover
+            {
+                private readonly Bindable<DirectoryInfo?> currentDirectory = new Bindable<DirectoryInfo?>();
+
+                public OsuLazerDirectoryPopover(Action<DirectoryInfo> onValidDirectory)
+                    : base(false)
+                {
+                    currentDirectory.Value = new DirectoryInfo(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+                    Child = new Container
+                    {
+                        Size = new Vector2(600, 400),
+                        Child = new OsuDirectorySelector(currentDirectory.Value?.FullName)
+                        {
+                            RelativeSizeAxes = Axes.Both,
+                            CurrentPath = { BindTarget = currentDirectory },
+                        },
+                    };
+
+                    currentDirectory.BindValueChanged(e =>
+                    {
+                        if (e.NewValue != null && File.Exists(Path.Combine(e.NewValue.FullName, OsuGameBase.CLIENT_DATABASE_FILENAME)))
+                            Schedule(() => onValidDirectory(e.NewValue));
+                    });
+                }
+
+                [BackgroundDependencyLoader]
+                private void load(OverlayColourProvider colourProvider)
+                {
+                    Body.BorderColour = colourProvider.Highlight1;
+                    Body.BorderThickness = 2;
                 }
             }
         }

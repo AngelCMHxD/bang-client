@@ -4,8 +4,10 @@
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Platform;
 using osu.Game.Configuration;
 using osu.Game.Database;
+using osu.Game.IO;
 using osu.Game.Localisation;
 using osu.Game.Overlays.Dialog;
 using osu.Game.Overlays.FirstRunSetup;
@@ -33,8 +35,12 @@ namespace osu.Game.Overlays
         [Resolved]
         private OsuGame? game { get; set; }
 
+        [Resolved]
+        private Storage storage { get; set; } = null!;
+
         private readonly Bindable<bool> showFirstRunSetup = new Bindable<bool>();
         private string initialApiBaseUrl = string.Empty;
+        private string initialCustomStoragePath = string.Empty;
 
         public FirstRunSetupOverlay()
             : base(OverlayColourScheme.Purple)
@@ -62,6 +68,7 @@ namespace osu.Game.Overlays
 
             config.BindWith(OsuSetting.ShowFirstRunSetup, showFirstRunSetup);
             initialApiBaseUrl = config.Get<string>(OsuSetting.APIBaseUrl);
+            initialCustomStoragePath = (storage as OsuStorage)?.CustomStoragePath ?? string.Empty;
 
             if (showFirstRunSetup.Value) Show();
         }
@@ -77,6 +84,14 @@ namespace osu.Game.Overlays
 
                 base.Show();
             }, new[] { typeof(MainMenu) });
+        }
+
+        protected override void PopIn()
+        {
+            base.PopIn();
+
+            initialApiBaseUrl = config.Get<string>(OsuSetting.APIBaseUrl);
+            initialCustomStoragePath = (storage as OsuStorage)?.CustomStoragePath ?? string.Empty;
         }
 
         protected override void PopOut()
@@ -106,10 +121,14 @@ namespace osu.Game.Overlays
             {
                 showFirstRunSetup.Value = false;
 
-                if (config.Get<string>(OsuSetting.APIBaseUrl) != initialApiBaseUrl)
+                string currentApiBaseUrl = config.Get<string>(OsuSetting.APIBaseUrl);
+                string currentCustomStoragePath = (storage as OsuStorage)?.CustomStoragePath ?? string.Empty;
+
+                if (currentApiBaseUrl != initialApiBaseUrl || currentCustomStoragePath != initialCustomStoragePath)
                 {
-                    initialApiBaseUrl = config.Get<string>(OsuSetting.APIBaseUrl);
-                    dialogOverlay?.Push(new ConfirmDialog(OnlineSettingsStrings.ChangeBaseUrlConfirmation, () =>
+                    initialApiBaseUrl = currentApiBaseUrl;
+                    initialCustomStoragePath = currentCustomStoragePath;
+                    dialogOverlay?.Push(new ConfirmDialog("Some changes you made need a restart to get applied. The game will close. Please open it again.", () =>
                     {
                         game?.RestartAppWhenExited();
                         game?.AttemptExit();
