@@ -1,6 +1,7 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
@@ -39,6 +40,12 @@ namespace osu.Game.Overlays.Settings.Sections.Online
                 new SettingsItemV2(baseUrlTextBox = new FormTextBox
                 {
                     Caption = OnlineSettingsStrings.BaseUrl,
+                    HintText = string.Join(Environment.NewLine,
+                        [
+                            "This changes the server URL that the client will use.",
+                            "Unless you want to connect to a different server, or you are self-hosting your own server, you should probably leave this as-is.",
+                            "Changing this requires a restart."
+                        ]),
                     Current = baseUrl,
                 })
                 {

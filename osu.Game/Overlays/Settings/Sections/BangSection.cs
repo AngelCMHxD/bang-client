@@ -61,6 +61,7 @@ namespace osu.Game.Overlays.Settings.Sections
                     new SettingsItemV2(new FormCheckBox
                     {
                         Caption = UserInterfaceStrings.ShowStartupDisclaimer,
+                        HintText = @"Shows the bang! unofficial client disclaimer screen when starting the game.",
                         Current = config.GetBindable<bool>(OsuSetting.ShowStartupDisclaimer),
                     })
                     {
@@ -75,7 +76,7 @@ namespace osu.Game.Overlays.Settings.Sections
             protected override LocalisableString Header => @"Shared osu!lazer Folder (Experimental)";
 
             [BackgroundDependencyLoader]
-            private void load(Storage storage, IDialogOverlay? dialogOverlay, OsuGame? game, IPerformFromScreenRunner? performer)
+            private void load(Storage storage, OsuConfigManager config, IDialogOverlay? dialogOverlay, OsuGame? game, IPerformFromScreenRunner? performer)
             {
                 var osuStorage = storage as OsuStorage;
                 string? linkedPath = osuStorage?.CustomStoragePath;
@@ -94,6 +95,7 @@ namespace osu.Game.Overlays.Settings.Sections
                     Add(new SettingsButtonV2
                     {
                         Text = @"Unlink osu!lazer folder",
+                        TooltipText = @"Stop sharing data with the linked osu!lazer folder and return to bang!'s own data folder.",
                         Action = () =>
                         {
                             if (osuStorage == null || dialogOverlay == null)
@@ -116,13 +118,14 @@ namespace osu.Game.Overlays.Settings.Sections
                     Add(new SettingsButtonV2
                     {
                         Text = @"Link to osu!lazer folder...",
+                        TooltipText = @"Share beatmaps, skins, and settings with an existing official osu!lazer installation. Avoid running both clients at the same time.",
                         Action = () =>
                         {
                             if (osuStorage == null || dialogOverlay == null)
                                 return;
 
                             performer?.PerformFromScreen(screen =>
-                                screen.Push(new LinkOsuLazerDirectoryScreen(osuStorage, dialogOverlay, game)));
+                                screen.Push(new LinkOsuLazerDirectoryScreen(osuStorage, config, dialogOverlay, game)));
                         },
                         Keywords = new[] { "folder", "storage", "link", "sync", "beatmaps", "skins", "osu" },
                     });
@@ -133,6 +136,7 @@ namespace osu.Game.Overlays.Settings.Sections
         private partial class LinkOsuLazerDirectoryScreen : DirectorySelectScreen
         {
             private readonly OsuStorage osuStorage;
+            private readonly OsuConfigManager config;
             private readonly IDialogOverlay dialogOverlay;
             private readonly OsuGame? game;
 
@@ -140,9 +144,10 @@ namespace osu.Game.Overlays.Settings.Sections
 
             protected override DirectoryInfo? InitialPath => getInitialDirectory();
 
-            public LinkOsuLazerDirectoryScreen(OsuStorage osuStorage, IDialogOverlay dialogOverlay, OsuGame? game)
+            public LinkOsuLazerDirectoryScreen(OsuStorage osuStorage, OsuConfigManager config, IDialogOverlay dialogOverlay, OsuGame? game)
             {
                 this.osuStorage = osuStorage;
+                this.config = config;
                 this.dialogOverlay = dialogOverlay;
                 this.game = game;
             }
@@ -155,7 +160,15 @@ namespace osu.Game.Overlays.Settings.Sections
                 string targetPath = directory.FullName;
 
                 dialogOverlay.Push(new ConfirmDialog(
-                    $"Link bang! to:\n{targetPath}?\n\nBeatmaps and skins will stay in sync, and bang! will use its own bang.ini so logins won't collide. Avoid running osu!lazer and bang! at the same time. The game will restart.",
+                    string.Join(Environment.NewLine,
+                        [
+                            "Link bang! to:",
+                            $" {targetPath}?",
+                            "",
+                            "",
+                            "Beatmaps, settings skins will stay in sync, and logins won't collide. A restart is required.",
+                            "Avoid running osu!lazer and bang! at the same time."
+                        ]),
                     () =>
                     {
                         seedBangIniFromGameIni(targetPath);
@@ -185,7 +198,7 @@ namespace osu.Game.Overlays.Settings.Sections
                 return null;
             }
 
-            private static void seedBangIniFromGameIni(string targetPath)
+            private void seedBangIniFromGameIni(string targetPath)
             {
                 string gameIniPath = Path.Combine(targetPath, "game.ini");
                 if (!File.Exists(gameIniPath))
@@ -193,18 +206,27 @@ namespace osu.Game.Overlays.Settings.Sections
 
                 try
                 {
-                    var filteredLines = File.ReadAllLines(gameIniPath)
+                    var lines = File.ReadAllLines(gameIniPath)
                         .Where(line =>
                             !line.StartsWith("Token =", StringComparison.OrdinalIgnoreCase) &&
                             !line.StartsWith("Username =", StringComparison.OrdinalIgnoreCase) &&
-                            !line.StartsWith("APIBaseUrl =", StringComparison.OrdinalIgnoreCase))
-                        .ToArray();
+                            !line.StartsWith("APIBaseUrl =", StringComparison.OrdinalIgnoreCase) &&
+                            !line.StartsWith("ShowStartupDisclaimer =", StringComparison.OrdinalIgnoreCase) &&
+                            !line.StartsWith("ShowFirstRunSetup =", StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    // Preserve current bang! login & client settings so linking doesn't log the user out or reset Base URL.
+                    lines.Add($"Token = {config.Get<string>(OsuSetting.Token)}");
+                    lines.Add($"Username = {config.Get<string>(OsuSetting.Username)}");
+                    lines.Add($"APIBaseUrl = {config.Get<string>(OsuSetting.APIBaseUrl)}");
+                    lines.Add($"ShowStartupDisclaimer = {config.Get<bool>(OsuSetting.ShowStartupDisclaimer)}");
+                    lines.Add($"ShowFirstRunSetup = {config.Get<bool>(OsuSetting.ShowFirstRunSetup)}");
 
                     foreach (string targetName in new[] { "bang.ini", "bang.dev.ini" })
                     {
                         string destPath = Path.Combine(targetPath, targetName);
                         if (!File.Exists(destPath))
-                            File.WriteAllLines(destPath, filteredLines);
+                            File.WriteAllLines(destPath, lines);
                     }
                 }
                 catch
